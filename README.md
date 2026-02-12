@@ -2,7 +2,7 @@
 
 [![Python v3.12](https://img.shields.io/badge/python-v3.12-blue.svg)](https://www.python.org/downloads/release/python-3120/) [![Tests](https://img.shields.io/badge/tests-20%20passed-brightgreen.svg)]()
 
-[**About the Project**](#about-the-project) | [**Pricing Logic**](#pricing-logic) | [**Getting Started**](#getting-started-) | [**Usage**](#usage) | [**Design Decisions**](#design-decisions)
+[**About the Project**](#about-the-project) | [**Pricing Logic**](#pricing-logic) | [**Getting Started**](#getting-started) | [**Usage**](#usage) | [**Design Decisions**](#design-decisions)
 
 # About the Project
 
