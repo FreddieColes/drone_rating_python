@@ -2,13 +2,13 @@
 
 [![Python v3.12](https://img.shields.io/badge/python-v3.12-blue.svg)](https://www.python.org/downloads/release/python-3120/) [![Tests](https://img.shields.io/badge/tests-20%20passed-brightgreen.svg)]()
 
-[**About the Project**](#about-the-project) | [**Pricing Logic**](#pricing-logic) | [**Getting Started**](#getting-started) | [**Usage**](#usage) | [**Design Decisions**](#design-decisions)
+[**About the Project**](#about-the-project) | [**Pricing Logic**](#pricing-logic) | [**Usage**](#usage) 
 
 # About the Project
 
 Python implementation of a UAV exposure rating model for drone insurance pricing. Calculates hull and third-party liability (TPL) premiums for a fleet of drones and their detachable cameras, replicating the spreadsheet-based rating logic from `hx_Interview_Model.xlsm`.
 
-# Project Structure
+## Project Structure
 
 ```
 ├── modelling_case_study.py    # Main rating engine
@@ -19,9 +19,9 @@ Python implementation of a UAV exposure rating model for drone insurance pricing
 └── README.md
 ```
 
-# Built With
+## Built With
 
-[![Python v3.12](https://img.shields.io/badge/python-v3.12-blue.svg)](https://www.python.org/downloads/release/python-3120/) Standard library only (`math`, `json`) — no third-party packages.
+[![Python v3.12](https://img.shields.io/badge/python-v3.12-blue.svg)](https://www.python.org/downloads/release/python-3120/) Standard libraries only (`math`, `json`), no third-party packages.
 
 # Pricing Logic
 
@@ -35,39 +35,62 @@ The **Riebesell ILF** (Increased Limit Factor) prices specific layers of liabili
 
 ```
 ILF(x) = (x / base_limit) ^ log₂(1 + z)
-Layer ILF = ILF(limit + excess) − ILF(excess)
+Layer_ILF = ILF(limit + excess) − ILF(excess)
 ```
 
-# Extensions
+## Extensions
 
-1. **Flight Limit** — When a fleet warrants a maximum of _n_ drones airborne simultaneously, the _n_ most expensive drones pay full premium; the rest pay a flat £150 ground-risk charge.
-2. **Camera Surplus** — When cameras outnumber camera-capable drones, the most valuable cameras pay full rate; the rest pay a flat £50 storage charge.
+1. **Flight Limit**: When a fleet warrants a maximum of _n_ drones airborne simultaneously, the _n_ most expensive drones pay full premium; the rest pay a flat £150 ground-risk charge.
+2. **Camera Surplus**: When cameras outnumber camera-capable drones, the most valuable cameras pay full rate; the rest pay a flat £50 storage charge.
 
-# Getting Started 
+## Design Decisions
 
-# Installation
+**Data structure**: All intermediate values (base rates, weight adjustments, ILFs) are stored directly in the input data structure using `dict.update()`, so the full calculation chain is visible when the object is printed.
+
+**Calculation order**: The pipeline respects dependencies: drone hull premiums first, then TPL, then cameras (which depend on max drone hull rate), then extensions, then summary.
+
+**Function design**: Rating functions are pure and independently testable. Each function documents which spreadsheet cells it replicates.
+
+## Assumptions
+
+- Weight categories must match the Parameters sheet exactly (string matching)
+- Drones with value = 0 are treated as inactive (calculated fields set to `None`)
+- Extension 1 sorts by total premium (hull + TPL) to determine which drones are grounded
+- Extension 2 sorts by camera value to determine which cameras are spare
+
+# Usage
+
+## Installation
 
 To clone the repo:
 
-`git clone https://github.com/YOUR_USERNAME/drone-rating-model`
+`git clone https://github.com/FreddieColes/drone-rating-model`
 
-No dependencies to install — standard library only.
+To create a suitable environment:
 
-# Running
+`conda create --name drone-rating-model python==3.12`
+
+`conda activate drone-rating-model`
+
+No dependencies to install; standard libraries only.
+
+## Running
+
+Executes the core rating engine
 
 ```bash
 python modelling_case_study.py
 ```
 
-# Testing
+## Testing
+
+Runs the 20 unit tests. These tests validate the Riebesell ILF curve calculations and verify that the sorting-based extensions.
 
 ```bash
 python tests/test_model.py
 ```
 
-# Usage
-
-# Sample Output
+## Sample Output
 
 ```
   PREMIUM REPORT: Drones R Us
@@ -96,20 +119,4 @@ python tests/test_model.py
   TOTAL                £ 3,240.11  £ 4,628.74
 ```
 
-# Design Decisions
 
-**Data structure** — All intermediate values (base rates, weight adjustments, ILFs) are stored directly in the input data structure using `dict.update()`, so the full calculation chain is visible when the object is printed.
-
-**Calculation order** — The pipeline respects dependencies: drone hull premiums first, then TPL, then cameras (which depend on max drone hull rate), then extensions, then summary.
-
-**Function design** — Rating functions are pure and independently testable. Each function documents which spreadsheet cells it replicates.
-
-**Riebesell implementation** — The ILF exponent is `log₂(1 + z)`, translated directly from the VBA macro in Module1 of the spreadsheet (`Application.Log(1 + riebesell_z, 2)`).
-
-# Assumptions
-
-- Weight categories must match the Parameters sheet exactly (string matching)
-- Drones with value = 0 are treated as inactive (calculated fields set to `None`)
-- Extension 1 sorts by total premium (hull + TPL) to determine which drones are grounded
-- Extension 2 sorts by camera value to determine which cameras are spare
-- Gross premium = net / (1 − brokerage), where brokerage is a percentage of gross
